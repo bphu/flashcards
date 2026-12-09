@@ -17,6 +17,22 @@ and Vietnamese. This is separate from the flashcard's starting language and
 preserves your current card, selected topic, shuffle order, and flipped side.
 The interface starts in English when the page is reloaded.
 
+### Pronunciation
+
+Use **Listen / Nghe** below the card to pronounce the currently visible word or
+phrase, or **Stop audio / Dừng phát** to stop playback. Flipping the card,
+browsing, changing topics, or shuffling stops playback. Changing the interface
+language does not change the spoken language.
+
+Audio uses the browser's Web Speech API and voices available on the device.
+Vietnamese uses an available Vietnamese voice, **not a guaranteed Southern
+Vietnamese accent**. English uses an available English voice. The app never
+substitutes another language if a matching voice is missing: the button is
+disabled and explains how to enable a voice or try another browser. Voice
+availability varies across browsers and devices and may require a language
+download. Some device voices use an online speech service, so audio may need
+internet access and may be processed by that service. No API key is required.
+
 To use it on a phone, host these files on any static website host and open its
 URL on the phone. For a local network preview, serve this folder using your
 preferred static web server; your phone must be on the same network and your
@@ -41,4 +57,5 @@ node --test
 ```
 
 Tests check the exact deck size, complete pairs, unique Vietnamese entries,
-and topic sizes. There is no build step or runtime dependency.
+topic sizes, and pronunciation controls using a simulated browser speech API.
+There is no build step or runtime dependency.

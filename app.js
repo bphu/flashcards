@@ -28,7 +28,15 @@
       footer: "Learn at your own pace. No scores, no pressure.",
       translationNote: "Translations use common everyday meanings; context and regional usage can vary.",
       switchLabel: "Switch page language to Vietnamese",
-      shuffled: "{count} cards shuffled."
+      shuffled: "{count} cards shuffled.",
+      listen: "Listen",
+      stopSpeech: "Stop audio",
+      accentNote: "Uses your device's Vietnamese voice. A Southern accent is not guaranteed.",
+      englishVoiceNote: "Uses your device's English voice.",
+      speechUnsupported: "Speech playback is not supported in this browser.",
+      missingViVoice: "No Vietnamese voice is available. Enable a Vietnamese speech voice in your device settings, or try another browser.",
+      missingEnVoice: "No English voice is available. Enable an English speech voice in your device settings, or try another browser.",
+      speechError: "Audio could not be played. Try again or check your device's speech settings."
     },
     vi: {
       title: "Little by little | Thẻ học tiếng Việt – tiếng Anh",
@@ -57,7 +65,15 @@
       footer: "Học theo nhịp độ của bạn. Không điểm số, không áp lực.",
       translationNote: "Bản dịch dùng nghĩa thông dụng; cách dùng có thể thay đổi theo ngữ cảnh và vùng miền.",
       switchLabel: "Chuyển ngôn ngữ giao diện sang tiếng Anh",
-      shuffled: "Đã xáo trộn {count} thẻ."
+      shuffled: "Đã xáo trộn {count} thẻ.",
+      listen: "Nghe",
+      stopSpeech: "Dừng phát",
+      accentNote: "Dùng giọng tiếng Việt của thiết bị. Không bảo đảm là giọng miền Nam.",
+      englishVoiceNote: "Dùng giọng tiếng Anh của thiết bị.",
+      speechUnsupported: "Trình duyệt này không hỗ trợ phát giọng nói.",
+      missingViVoice: "Không có giọng tiếng Việt. Hãy bật giọng đọc tiếng Việt trong cài đặt thiết bị hoặc thử trình duyệt khác.",
+      missingEnVoice: "Không có giọng tiếng Anh. Hãy bật giọng đọc tiếng Anh trong cài đặt thiết bị hoặc thử trình duyệt khác.",
+      speechError: "Không thể phát âm thanh. Hãy thử lại hoặc kiểm tra cài đặt giọng nói của thiết bị."
     }
   };
   const vietnameseTopicNames = {
@@ -94,6 +110,12 @@
   const backText = document.getElementById("back-text");
   const progress = document.getElementById("progress");
   const announcement = document.getElementById("announcement");
+  const listen = document.getElementById("listen");
+  const speechNote = document.getElementById("speech-note");
+  const synthesis = globalThis.speechSynthesis;
+  const speechSupported = Boolean(synthesis && globalThis.SpeechSynthesisUtterance);
+  let utterance = null;
+  let speechFailed = false;
   const allCards = topics.flatMap(topic =>
     topic.cards.map(([vi, en]) => ({ vi, en, topic: topic.name }))
   );
@@ -133,9 +155,82 @@
     languageToggle.setAttribute("aria-label", messages[locale].switchLabel);
     announcement.textContent = "";
     updateCardLabels();
+    updateSpeechControls();
   }
 
+  function visibleLanguage() {
+    return flipped ? (direction.value === "vi" ? "en" : "vi") : direction.value;
+  }
+
+  function speechVoice() {
+    if (!speechSupported) return null;
+    const language = visibleLanguage();
+    const voices = synthesis.getVoices();
+    const preferred = language === "vi" ? "vi-vn" : "en-us";
+    return voices.find(voice => voice.lang.toLowerCase().replaceAll("_", "-") === preferred)
+      || voices.find(voice => voice.lang.toLowerCase().replaceAll("_", "-").split("-")[0] === language);
+  }
+
+  function updateSpeechControls() {
+    const language = visibleLanguage();
+    listen.textContent = messages[locale][utterance ? "stopSpeech" : "listen"];
+    listen.setAttribute("aria-label", `${listen.textContent} (${messages[locale][language]})`);
+    listen.disabled = !utterance && !speechVoice();
+    let note;
+    if (!speechSupported) note = "speechUnsupported";
+    else if (!speechVoice()) note = language === "vi" ? "missingViVoice" : "missingEnVoice";
+    else if (speechFailed) note = "speechError";
+    else note = language === "vi" ? "accentNote" : "englishVoiceNote";
+    speechNote.textContent = messages[locale][note];
+  }
+
+  function stopSpeech() {
+    if (utterance) {
+      utterance = null;
+      synthesis.cancel();
+    }
+    speechFailed = false;
+  }
+
+  listen.addEventListener("click", () => {
+    if (utterance) {
+      stopSpeech();
+      updateSpeechControls();
+      return;
+    }
+    const voice = speechVoice();
+    if (!voice) {
+      updateSpeechControls();
+      return;
+    }
+    const language = visibleLanguage();
+    const current = new SpeechSynthesisUtterance(deck[index][language]);
+    current.voice = voice;
+    current.lang = voice.lang;
+    current.onend = () => {
+      if (utterance !== current) return;
+      utterance = null;
+      updateSpeechControls();
+    };
+    current.onerror = () => {
+      if (utterance !== current) return;
+      utterance = null;
+      speechFailed = true;
+      updateSpeechControls();
+    };
+    speechFailed = false;
+    utterance = current;
+    updateSpeechControls();
+    synthesis.speak(current);
+  });
+  if (speechSupported) synthesis.addEventListener("voiceschanged", updateSpeechControls);
+  globalThis.addEventListener("pagehide", () => {
+    stopSpeech();
+    updateSpeechControls();
+  });
+
   function setFlipped(value) {
+    stopSpeech();
     flipped = value;
     card.classList.toggle("is-flipped", flipped);
     card.setAttribute("aria-pressed", String(flipped));
@@ -143,6 +238,7 @@
     back.setAttribute("aria-hidden", String(!flipped));
     front.inert = flipped;
     back.inert = !flipped;
+    updateSpeechControls();
   }
 
   function render() {
