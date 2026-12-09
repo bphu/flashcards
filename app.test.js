@@ -6,7 +6,7 @@ const { runInNewContext } = require("node:vm");
 
 const source = readFileSync(join(__dirname, "app.js"), "utf8");
 
-function setup({ supported = true, voices = [] } = {}) {
+function setup({ supported = true, voices = [], cloud } = {}) {
   const elements = new Map();
   function element(id) {
     if (!elements.has(id)) {
@@ -34,6 +34,7 @@ function setup({ supported = true, voices = [] } = {}) {
     speak: utterance => { spoken.push(utterance); },
     cancel: () => { cancellations++; }
   };
+  const audio = [];
   const context = {
     FLASHCARD_DECKS: {
       vi: [{ name: "Greetings & essentials", cards: [["Xin chào", "Hello"], ["Tạm biệt", "Goodbye"]] }],
@@ -51,11 +52,24 @@ function setup({ supported = true, voices = [] } = {}) {
     ...(supported ? {
       speechSynthesis: synthesis,
       SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } }
+    } : {}),
+    ...(cloud ? {
+      location: { protocol: "http:" },
+      URLSearchParams,
+      fetch: async url => {
+        assert.equal(url, "api/tts/status");
+        return { ok: true, json: async () => cloud };
+      },
+      Audio: class {
+        constructor(src) { this.src = src; this.paused = false; audio.push(this); }
+        play() { return Promise.resolve(); }
+        pause() { this.paused = true; }
+      }
     } : {})
   };
   runInNewContext(source, context);
   return {
-    element, spoken,
+    element, spoken, audio,
     click: id => element(id).listeners.click(),
     change: (id, value) => { element(id).value = value; element(id).listeners.change(); },
     setVoices: value => { voices = value; speechListeners.voiceschanged(); },
@@ -166,4 +180,37 @@ test("direction, topic, and shuffle changes cancel active playback", () => {
   app.click("shuffle");
   assert.equal(app.cancellations(), 3);
   assert.equal(app.element("listen").textContent, "Listen");
+});
+
+test("the backend's Google Cloud voices replace device voices when enabled", async () => {
+  const app = setup({ voices: [], cloud: { enabled: true } });
+  assert.equal(app.element("listen").disabled, true);
+  await new Promise(setImmediate);
+  assert.equal(app.element("listen").disabled, false);
+  assert.match(app.element("speech-note").textContent, /Google Cloud Vietnamese voice\. A Southern accent/);
+  app.click("listen");
+  assert.equal(app.audio[0].src, "api/tts?lang=vi&text=Xin+ch%C3%A0o");
+  assert.equal(app.element("listen").textContent, "Stop audio");
+  app.click("card");
+  assert.equal(app.audio[0].paused, true);
+  assert.match(app.element("speech-note").textContent, /Google Cloud English voice/);
+  app.click("listen");
+  assert.equal(app.audio[1].src, "api/tts?lang=en&text=Hello");
+  app.audio[0].onerror();
+  assert.equal(app.element("listen").textContent, "Stop audio");
+  app.audio[1].onerror();
+  assert.equal(app.element("listen").textContent, "Listen");
+  assert.match(app.element("speech-note").textContent, /Check your connection/);
+  app.click("listen");
+  app.audio[2].onended();
+  assert.equal(app.element("listen").textContent, "Listen");
+  assert.equal(app.spoken.length, 0);
+});
+
+test("a backend without an API key keeps using device voices", async () => {
+  const app = setup({ voices: [viVoice], cloud: { enabled: false } });
+  await new Promise(setImmediate);
+  app.click("listen");
+  assert.equal(app.spoken[0].voice, viVoice);
+  assert.equal(app.audio.length, 0);
 });

@@ -32,9 +32,12 @@
       stopSpeech: "Stop audio",
       accentNote: "Uses your device's Vietnamese voice. A Southern accent is not guaranteed.",
       voiceNote: "Uses your device's {language} voice.",
+      cloudAccentNote: "Uses a Google Cloud Vietnamese voice. A Southern accent is not guaranteed.",
+      cloudNote: "Uses a Google Cloud {language} voice.",
       speechUnsupported: "Speech playback is not supported in this browser.",
       missingVoice: "No {language} voice is available. Enable a {language} speech voice in your device settings, or try another browser.",
       speechError: "Audio could not be played. Try again or check your device's speech settings.",
+      cloudError: "Audio could not be played. Check your connection and try again.",
       names: { vi: "Vietnamese", tl: "Tagalog", en: "English" },
       inlineNames: { vi: "Vietnamese", tl: "Tagalog", en: "English" }
     },
@@ -69,9 +72,12 @@
       stopSpeech: "Dừng phát",
       accentNote: "Dùng giọng tiếng Việt của thiết bị. Không bảo đảm là giọng miền Nam.",
       voiceNote: "Dùng giọng {language} của thiết bị.",
+      cloudAccentNote: "Dùng giọng tiếng Việt của Google Cloud. Không bảo đảm là giọng miền Nam.",
+      cloudNote: "Dùng giọng {language} của Google Cloud.",
       speechUnsupported: "Trình duyệt này không hỗ trợ phát giọng nói.",
       missingVoice: "Không có giọng {language}. Hãy bật giọng đọc {language} trong cài đặt thiết bị hoặc thử trình duyệt khác.",
       speechError: "Không thể phát âm thanh. Hãy thử lại hoặc kiểm tra cài đặt giọng nói của thiết bị.",
+      cloudError: "Không thể phát âm thanh. Hãy kiểm tra kết nối mạng và thử lại.",
       names: { vi: "Tiếng Việt", tl: "Tiếng Tagalog", en: "Tiếng Anh" },
       inlineNames: { vi: "tiếng Việt", tl: "tiếng Tagalog", en: "tiếng Anh" }
     },
@@ -106,9 +112,12 @@
       stopSpeech: "Itigil ang audio",
       accentNote: "Gumagamit ng boses na Vietnamese ng iyong device. Hindi garantisado ang punto ng Timog.",
       voiceNote: "Gumagamit ng boses na {language} ng iyong device.",
+      cloudAccentNote: "Gumagamit ng boses na Vietnamese ng Google Cloud. Hindi garantisado ang punto ng Timog.",
+      cloudNote: "Gumagamit ng boses na {language} ng Google Cloud.",
       speechUnsupported: "Hindi sinusuportahan ng browser na ito ang pagbigkas.",
       missingVoice: "Walang available na boses na {language}. Mag-enable ng boses na {language} sa settings ng device, o sumubok ng ibang browser.",
       speechError: "Hindi ma-play ang audio. Subukang muli o tingnan ang speech settings ng device.",
+      cloudError: "Hindi ma-play ang audio. Tingnan ang iyong koneksyon at subukang muli.",
       names: { vi: "Vietnamese", tl: "Tagalog", en: "Ingles" },
       inlineNames: { vi: "Vietnamese", tl: "Tagalog", en: "Ingles" }
     }
@@ -183,8 +192,9 @@
   const speechSupported = Boolean(synthesis && globalThis.SpeechSynthesisUtterance);
   let studyLanguage = decks[studyLanguageSelect.value] ? studyLanguageSelect.value : "vi";
   let locale = "en";
-  let utterance = null;
+  let playback = null;
   let speechFailed = false;
+  let cloudSpeech = false;
   let topics = [];
   let allCards = [];
   let deck = [];
@@ -277,11 +287,13 @@
   function updateSpeechControls() {
     const language = languageCode(visibleSide());
     const inlineName = messages[locale].inlineNames[language];
-    listen.textContent = text(utterance ? "stopSpeech" : "listen");
+    listen.textContent = text(playback ? "stopSpeech" : "listen");
     listen.setAttribute("aria-label", `${listen.textContent} (${messages[locale].names[language]})`);
-    listen.disabled = !utterance && !speechVoice();
+    listen.disabled = !playback && !cloudSpeech && !speechVoice();
     let note;
-    if (!speechSupported) note = text("speechUnsupported");
+    if (cloudSpeech) note = speechFailed ? text("cloudError") : language === "vi"
+      ? text("cloudAccentNote") : text("cloudNote", { language: inlineName });
+    else if (!speechSupported) note = text("speechUnsupported");
     else if (!speechVoice()) note = text("missingVoice", { language: inlineName });
     else if (speechFailed) note = text("speechError");
     else if (language === "vi") note = text("accentNote");
@@ -290,17 +302,69 @@
   }
 
   function stopSpeech() {
-    if (utterance) {
-      utterance = null;
-      synthesis.cancel();
+    if (playback) {
+      const current = playback;
+      playback = null;
+      current.stop();
     }
     speechFailed = false;
   }
 
+  function finishPlayback(current, failed) {
+    if (playback !== current) return;
+    playback = null;
+    speechFailed = failed;
+    updateSpeechControls();
+  }
+
+  function startPlayback(current) {
+    speechFailed = false;
+    playback = current;
+    updateSpeechControls();
+  }
+
+  function playDeviceVoice(phrase, voice) {
+    const current = { stop: () => synthesis.cancel() };
+    const spoken = new SpeechSynthesisUtterance(phrase);
+    spoken.voice = voice;
+    spoken.lang = voice.lang;
+    spoken.onend = () => finishPlayback(current, false);
+    spoken.onerror = () => finishPlayback(current, true);
+    startPlayback(current);
+    synthesis.speak(spoken);
+  }
+
+  function playCloudVoice(phrase, language) {
+    const audio = new Audio(`api/tts?${new URLSearchParams({ lang: language, text: phrase })}`);
+    const current = { stop: () => audio.pause() };
+    audio.onended = () => finishPlayback(current, false);
+    audio.onerror = () => finishPlayback(current, true);
+    startPlayback(current);
+    audio.play().catch(() => finishPlayback(current, true));
+  }
+
+  // When served by server.js, use its cached Google Cloud voices instead of device voices.
+  function detectCloudSpeech() {
+    if (typeof globalThis.fetch !== "function" || typeof globalThis.Audio !== "function" ||
+        !/^https?:$/.test(globalThis.location?.protocol ?? "")) return;
+    fetch("api/tts/status", { cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then(status => {
+        cloudSpeech = Boolean(status?.enabled);
+        updateSpeechControls();
+      })
+      .catch(() => {});
+  }
+
   listen.addEventListener("click", () => {
-    if (utterance) {
+    if (playback) {
       stopSpeech();
       updateSpeechControls();
+      return;
+    }
+    const phrase = deck[index][visibleSide()];
+    if (cloudSpeech) {
+      playCloudVoice(phrase, languageCode(visibleSide()));
       return;
     }
     const voice = speechVoice();
@@ -308,24 +372,7 @@
       updateSpeechControls();
       return;
     }
-    const current = new SpeechSynthesisUtterance(deck[index][visibleSide()]);
-    current.voice = voice;
-    current.lang = voice.lang;
-    current.onend = () => {
-      if (utterance !== current) return;
-      utterance = null;
-      updateSpeechControls();
-    };
-    current.onerror = () => {
-      if (utterance !== current) return;
-      utterance = null;
-      speechFailed = true;
-      updateSpeechControls();
-    };
-    speechFailed = false;
-    utterance = current;
-    updateSpeechControls();
-    synthesis.speak(current);
+    playDeviceVoice(phrase, voice);
   });
   if (speechSupported) synthesis.addEventListener("voiceschanged", updateSpeechControls);
   globalThis.addEventListener("pagehide", () => {
@@ -411,4 +458,5 @@
   loadDeck();
   applyLocale();
   render();
+  detectCloudSpeech();
 })();

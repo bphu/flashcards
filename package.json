@@ -1,0 +1,13 @@
+{
+  "name": "flashcards",
+  "private": true,
+  "description": "Vietnamese and Tagalog flashcards with an optional Google Cloud Text-to-Speech backend",
+  "engines": {
+    "node": ">=22.2"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "generate-audio": "node --env-file-if-exists=.env generate-audio.js",
+    "test": "node --test"
+  }
+}
