@@ -11,6 +11,12 @@ Use **Previous** and **Next card** (or the arrow keys) to browse. A focused card
 also flips with Space or Enter. Select a topic, change the starting language,
 or shuffle the current deck. Browsing wraps around at either end.
 
+Use the **Tiếng Việt / English** button in the header to switch the page's
+instructions, controls, topic names, and accessibility labels between English
+and Vietnamese. This is separate from the flashcard's starting language and
+preserves your current card, selected topic, shuffle order, and flipped side.
+The interface starts in English when the page is reloaded.
+
 To use it on a phone, host these files on any static website host and open its
 URL on the phone. For a local network preview, serve this folder using your
 preferred static web server; your phone must be on the same network and your
