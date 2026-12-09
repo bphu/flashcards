@@ -7,6 +7,7 @@
     <title>Little by little | Vietnamese flashcards</title>
     <link rel="stylesheet" href="styles.css">
     <script defer src="vocabulary.js"></script>
+    <script defer src="vocabulary-tl.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -19,15 +20,16 @@
     </header>
     <main>
       <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow" data-i18n="eyebrow">VIETNAMESE &amp; ENGLISH</p>
+        <p id="eyebrow" class="eyebrow">Vietnamese &amp; English</p>
         <h1 id="page-title"><span data-i18n="headingFirst">Small cards.</span><br><span data-i18n="headingSecond">Big conversations.</span></h1>
         <p class="subtitle" data-i18n="subtitle">Make room for a few new words. Tap a card to discover the other side.</p>
         <span class="collection-tag" data-i18n="collection">1,000 words &amp; everyday phrases · 20 topics</span>
       </section>
       <section class="study" aria-label="Flashcard practice" data-i18n-aria-label="studyLabel">
         <div class="toolbar">
-          <label><span data-i18n="topicLabel">TOPIC</span><select id="topic"><option value="all" data-i18n="allTopics">All topics</option></select></label>
-          <label><span data-i18n="directionLabel">SHOW FIRST</span><select id="direction"><option value="vi" data-i18n="vi">Vietnamese</option><option value="en" data-i18n="en">English</option></select></label>
+          <label class="study-language"><span data-i18n="studyLanguageLabel">LANGUAGE</span><select id="study-language"><option value="vi" lang="vi">Tiếng Việt</option><option value="tl" lang="tl">Tagalog</option></select></label>
+          <label class="topic"><span data-i18n="topicLabel">TOPIC</span><select id="topic"><option value="all" data-i18n="allTopics">All topics</option></select></label>
+          <label class="direction"><span data-i18n="directionLabel">SHOW FIRST</span><select id="direction"><option id="direction-target" value="target">Vietnamese</option><option id="direction-en" value="en">English</option></select></label>
           <button id="shuffle" class="shuffle" type="button"><span aria-hidden="true">⇄</span> <span data-i18n="shuffle">Shuffle</span></button>
         </div>
         <div class="deck-meta"><span id="topic-name"></span><span id="position" aria-live="polite"></span></div>

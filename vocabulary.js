@@ -1,6 +1,6 @@
 "use strict";
 
-globalThis.FLASHCARD_TOPICS = [
+(globalThis.FLASHCARD_DECKS ??= {}).vi = [
   {
     name: "Greetings & essentials",
     cards: [

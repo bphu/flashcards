@@ -11,12 +11,13 @@ function setup({ supported = true, voices = [] } = {}) {
   function element(id) {
     if (!elements.has(id)) {
       elements.set(id, {
-        value: id === "direction" ? "vi" : "all",
+        value: { direction: "target", "study-language": "vi" }[id] ?? "all",
         options: [{}],
         attributes: {},
         listeners: {},
         classList: { toggle() {} },
         add(option) { this.options.push(option); },
+        remove(position) { this.options.splice(position, 1); },
         addEventListener(event, callback) { this.listeners[event] = callback; },
         setAttribute(name, value) { this.attributes[name] = value; }
       });
@@ -34,7 +35,10 @@ function setup({ supported = true, voices = [] } = {}) {
     cancel: () => { cancellations++; }
   };
   const context = {
-    FLASHCARD_TOPICS: [{ name: "Greetings & essentials", cards: [["Xin chào", "Hello"], ["Tạm biệt", "Goodbye"]] }],
+    FLASHCARD_DECKS: {
+      vi: [{ name: "Greetings & essentials", cards: [["Xin chào", "Hello"], ["Tạm biệt", "Goodbye"]] }],
+      tl: [{ name: "Greetings & essentials", cards: [["Kumusta", "Hello"], ["Paalam", "Goodbye"]] }]
+    },
     document: {
       getElementById: element,
       documentElement: {},
@@ -62,6 +66,35 @@ function setup({ supported = true, voices = [] } = {}) {
 
 const viVoice = { lang: "vi-VN", name: "Vietnamese" };
 const enVoice = { lang: "en-US", name: "English" };
+const filVoice = { lang: "fil-PH", name: "Filipino" };
+
+test("switching study language loads Tagalog and keeps the page toggle paired with English", () => {
+  const app = setup({ voices: [enVoice, viVoice, filVoice] });
+  assert.equal(app.element("ui-language").textContent, "Tiếng Việt");
+  app.click("ui-language");
+  assert.equal(app.element("ui-language").textContent, "English");
+  app.change("study-language", "tl");
+  assert.equal(app.element("front-text").textContent, "Kumusta");
+  assert.equal(app.element("front-text").lang, "tl");
+  assert.equal(app.element("front-language").textContent, "Tagalog");
+  assert.equal(app.element("back-language").textContent, "Ingles");
+  assert.equal(app.element("topic-name").textContent, "Pagbati at mahahalagang salita");
+  assert.equal(app.element("listen").textContent, "Pakinggan");
+  app.click("listen");
+  assert.equal(app.spoken[0].text, "Kumusta");
+  assert.equal(app.spoken[0].voice, filVoice);
+  app.click("ui-language");
+  assert.equal(app.element("ui-language").textContent, "Tagalog");
+  assert.equal(app.element("direction-target").textContent, "Tagalog");
+  assert.equal(app.element("eyebrow").textContent, "Tagalog & English");
+});
+
+test("a missing Tagalog voice disables speech", () => {
+  const app = setup({ voices: [enVoice, viVoice] });
+  app.change("study-language", "tl");
+  assert.equal(app.element("listen").disabled, true);
+  assert.match(app.element("speech-note").textContent, /No Tagalog voice/);
+});
 
 test("speech uses the visible card language, not the interface language", () => {
   const app = setup({ voices: [enVoice, viVoice] });
