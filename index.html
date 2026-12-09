@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#165d50">
+    <title>Little by little | Vietnamese flashcards</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="vocabulary.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">a<span>ă</span></span> Little by little</a>
+      <span class="header-note">A little practice. A whole new language.</span>
+    </header>
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">VIETNAMESE &amp; ENGLISH</p>
+        <h1 id="page-title">Small cards.<br>Big conversations.</h1>
+        <p class="subtitle">Make room for a few new words. Tap a card to discover the other side.</p>
+        <span class="collection-tag">1,000 words &amp; everyday phrases · 20 topics</span>
+      </section>
+      <section class="study" aria-label="Flashcard practice">
+        <div class="toolbar">
+          <label>TOPIC<select id="topic"><option value="all">All topics</option></select></label>
+          <label>SHOW FIRST<select id="direction"><option value="vi">Vietnamese</option><option value="en">English</option></select></label>
+          <button id="shuffle" class="shuffle" type="button"><span aria-hidden="true">⇄</span> Shuffle</button>
+        </div>
+        <div class="deck-meta"><span id="topic-name"></span><span id="position" aria-live="polite"></span></div>
+        <button id="card" class="card" type="button" aria-pressed="false" aria-describedby="card-help">
+          <span class="card-inner">
+            <span id="front" class="card-face">
+              <span id="front-language" class="language"></span>
+              <span id="front-text" class="word"></span>
+              <span class="flip-hint">Tap to reveal <span aria-hidden="true">↗</span></span>
+            </span>
+            <span id="back" class="card-face card-back" aria-hidden="true" inert>
+              <span id="back-language" class="language"></span>
+              <span id="back-text" class="word"></span>
+              <span class="flip-hint">Tap to flip back <span aria-hidden="true">↗</span></span>
+            </span>
+          </span>
+        </button>
+        <div class="navigation">
+          <button id="previous" class="nav-button" type="button"><span aria-hidden="true">←</span> Previous</button>
+          <span class="navigation-note">One word at a time.</span>
+          <button id="next" class="nav-button primary" type="button">Next card <span aria-hidden="true">→</span></button>
+        </div>
+        <progress id="progress" value="1" max="1000" aria-label="Position in deck"></progress>
+        <p id="card-help" class="keyboard-hint">Click or tap to flip <span>·</span> Space to flip <span>·</span> ← → to browse</p>
+        <p id="announcement" class="sr-only" role="status"></p>
+      </section>
+      <footer>Learn at your own pace. No scores, no pressure.<br><span>Translations use common everyday meanings; context and regional usage can vary.</span></footer>
+    </main>
+  </body>
+</html>
