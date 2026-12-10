@@ -1,9 +1,9 @@
 # Little by little
 
 A responsive flashcard app for learning **Vietnamese** or **Tagalog** with
-English. Each language has 1,000 distinct words and phrases across the same 20
-everyday topics. No installation, accounts, API keys, or internet connection
-required.
+English. Each language has 1,050 distinct words and phrases across the same 21
+everyday topics, including a collection of common verbs. No installation,
+accounts, API keys, or internet connection required.
 
 ## Use
 

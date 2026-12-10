@@ -15,14 +15,14 @@ test("both study languages are available", () => {
 });
 
 for (const [language, topics] of Object.entries(decks)) {
-  test(`${language}: the deck contains exactly 1,000 pairs across 20 topics of 50`, () => {
-    assert.equal(topics.length, 20);
-    assert.equal(new Set(topics.map(topic => topic.name)).size, 20);
+  test(`${language}: the deck contains exactly 1,050 pairs across 21 topics of 50`, () => {
+    assert.equal(topics.length, 21);
+    assert.equal(new Set(topics.map(topic => topic.name)).size, 21);
     for (const topic of topics) {
       assert.ok(topic.name.trim());
       assert.equal(topic.cards.length, 50, topic.name);
     }
-    assert.equal(topics.flatMap(topic => topic.cards).length, 1000);
+    assert.equal(topics.flatMap(topic => topic.cards).length, 1050);
   });
 
   test(`${language}: every pair has two nonempty, trimmed, NFC-normalized strings`, () => {
@@ -47,10 +47,20 @@ for (const [language, topics] of Object.entries(decks)) {
       assert.ok(!seen.has(key), `Duplicate ${language} entry: ${entry}`);
       seen.add(key);
     }
-    assert.equal(seen.size, 1000);
+    assert.equal(seen.size, 1050);
   });
 }
 
 test("decks share the same topics in the same order", () => {
   assert.deepEqual(decks.tl.map(topic => topic.name), decks.vi.map(topic => topic.name));
+});
+
+test("both decks include 50 common verbs with matching English meanings", () => {
+  const vietnamese = decks.vi.find(topic => topic.name === "Common verbs");
+  const tagalog = decks.tl.find(topic => topic.name === "Common verbs");
+  assert.ok(vietnamese);
+  assert.ok(tagalog);
+  assert.equal(vietnamese.cards.length, 50);
+  assert.equal(tagalog.cards.length, 50);
+  assert.deepEqual(tagalog.cards.map(([, meaning]) => meaning), vietnamese.cards.map(([, meaning]) => meaning));
 });

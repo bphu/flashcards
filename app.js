@@ -8,7 +8,7 @@
       headingFirst: "Small cards.",
       headingSecond: "Big conversations.",
       subtitle: "Make room for a few new words. Tap a card to discover the other side.",
-      collection: "1,000 words & everyday phrases · 20 topics",
+      collection: "1,050 words & everyday phrases · 21 topics",
       studyLabel: "Flashcard practice",
       studyLanguageLabel: "LANGUAGE",
       topicLabel: "TOPIC",
@@ -46,7 +46,7 @@
       headingFirst: "Thẻ học nhỏ.",
       headingSecond: "Kết nối lớn.",
       subtitle: "Học thêm vài từ mới mỗi ngày. Chạm vào thẻ để xem mặt còn lại.",
-      collection: "1.000 từ & cụm từ thông dụng · 20 chủ đề",
+      collection: "1.050 từ & cụm từ thông dụng · 21 chủ đề",
       studyLabel: "Luyện tập với thẻ học",
       studyLanguageLabel: "NGÔN NGỮ",
       topicLabel: "CHỦ ĐỀ",
@@ -84,7 +84,7 @@
       headingFirst: "Maliliit na card.",
       headingSecond: "Malalaking usapan.",
       subtitle: "Maglaan ng puwang para sa ilang bagong salita. Pindutin ang card para makita ang kabilang panig.",
-      collection: "1,000 salita at pang-araw-araw na parirala · 20 paksa",
+      collection: "1,050 salita at pang-araw-araw na parirala · 21 paksa",
       studyLabel: "Pagsasanay gamit ang flashcard",
       studyLanguageLabel: "WIKA",
       topicLabel: "PAKSA",
@@ -137,7 +137,8 @@
       "Animals": "Động vật",
       "Everyday actions": "Hoạt động hằng ngày",
       "Descriptions & colors": "Miêu tả & màu sắc",
-      "Useful conversations": "Hội thoại hữu ích"
+      "Useful conversations": "Hội thoại hữu ích",
+      "Common verbs": "Động từ thông dụng"
     },
     tl: {
       "Greetings & essentials": "Pagbati at mahahalagang salita",
@@ -159,7 +160,8 @@
       "Animals": "Mga hayop",
       "Everyday actions": "Pang-araw-araw na gawain",
       "Descriptions & colors": "Paglalarawan at mga kulay",
-      "Useful conversations": "Mga kapaki-pakinabang na usapan"
+      "Useful conversations": "Mga kapaki-pakinabang na usapan",
+      "Common verbs": "Mga karaniwang pandiwa"
     }
   };
   const endonyms = { vi: "Tiếng Việt", tl: "Tagalog" };
