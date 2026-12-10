@@ -6,12 +6,13 @@ const { runInNewContext } = require("node:vm");
 
 const source = readFileSync(join(__dirname, "app.js"), "utf8");
 
-function setup({ supported = true, voices = [] } = {}) {
+function setup({ supported = true, voices = [], decks, random = Math.random } = {}) {
   const elements = new Map();
   function element(id) {
     if (!elements.has(id)) {
       elements.set(id, {
         value: { direction: "target", "study-language": "vi" }[id] ?? "all",
+        checked: false,
         options: [{}],
         attributes: {},
         listeners: {},
@@ -35,7 +36,8 @@ function setup({ supported = true, voices = [] } = {}) {
     cancel: () => { cancellations++; }
   };
   const context = {
-    FLASHCARD_DECKS: {
+    Math: Object.assign(Object.create(Math), { random }),
+    FLASHCARD_DECKS: decks ?? {
       vi: [{ name: "Greetings & essentials", cards: [["Xin chào", "Hello"], ["Tạm biệt", "Goodbye"]] }],
       tl: [{ name: "Greetings & essentials", cards: [["Kumusta", "Hello"], ["Paalam", "Goodbye"]] }]
     },
@@ -43,7 +45,7 @@ function setup({ supported = true, voices = [] } = {}) {
       getElementById: element,
       documentElement: {},
       querySelectorAll: () => [],
-      addEventListener() {}
+      addEventListener: (event, callback) => { pageListeners[event] = callback; }
     },
     Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
     addEventListener: (event, callback) => { pageListeners[event] = callback; },
@@ -58,6 +60,7 @@ function setup({ supported = true, voices = [] } = {}) {
     element, spoken,
     click: id => element(id).listeners.click(),
     change: (id, value) => { element(id).value = value; element(id).listeners.change(); },
+    key: key => pageListeners.keydown({ key, target: { closest: () => false }, preventDefault() {} }),
     setVoices: value => { voices = value; speechListeners.voiceschanged(); },
     hide: () => pageListeners.pagehide(),
     cancellations: () => cancellations
@@ -67,6 +70,67 @@ function setup({ supported = true, voices = [] } = {}) {
 const viVoice = { lang: "vi-VN", name: "Vietnamese" };
 const enVoice = { lang: "en-US", name: "English" };
 const filVoice = { lang: "fil-PH", name: "Filipino" };
+
+test("navigation is sequential by default and wraps in both directions", () => {
+  const app = setup();
+  app.click("next");
+  assert.equal(app.element("front-text").textContent, "Tạm biệt");
+  app.key("ArrowRight");
+  assert.equal(app.element("front-text").textContent, "Xin chào");
+  app.click("previous");
+  assert.equal(app.element("front-text").textContent, "Tạm biệt");
+});
+
+test("random Next skips the current card, supports arrows, and can be turned off", () => {
+  let value = 0.99;
+  const app = setup({
+    voices: [viVoice, enVoice],
+    decks: { vi: [{ name: "Greetings & essentials", cards: [["A", "a"], ["B", "b"], ["C", "c"], ["D", "d"]] }] },
+    random: () => value
+  });
+  app.element("random-next").checked = true;
+  app.click("card");
+  app.click("listen");
+  app.click("next");
+  assert.equal(app.element("front-text").textContent, "D");
+  assert.equal(app.element("position").textContent, "4 / 4");
+  assert.equal(app.element("progress").value, 4);
+  assert.equal(app.element("card").attributes["aria-pressed"], "false");
+  app.click("listen");
+  app.key("ArrowRight");
+  assert.equal(app.cancellations(), 2);
+  assert.equal(app.element("front-text").textContent, "C");
+  value = 0;
+  app.key("ArrowRight");
+  assert.equal(app.element("front-text").textContent, "D");
+  app.click("previous");
+  assert.equal(app.element("front-text").textContent, "C");
+  app.key("ArrowLeft");
+  assert.equal(app.element("front-text").textContent, "B");
+  app.element("random-next").checked = false;
+  app.click("next");
+  assert.equal(app.element("front-text").textContent, "C");
+});
+
+test("random Next stays within the topic and handles a single-card deck", () => {
+  const app = setup({
+    decks: { vi: [
+      { name: "Greetings & essentials", cards: [["A", "a"], ["B", "b"]] },
+      { name: "Animals", cards: [["C", "c"]] }
+    ] },
+    random: () => 0.99
+  });
+  app.element("random-next").checked = true;
+  app.change("topic", "0");
+  app.click("next");
+  assert.equal(app.element("front-text").textContent, "B");
+  app.click("next");
+  assert.equal(app.element("front-text").textContent, "A");
+  app.change("topic", "1");
+  app.click("next");
+  assert.equal(app.element("front-text").textContent, "C");
+  assert.equal(app.element("position").textContent, "1 / 1");
+});
 
 test("switching study language loads Tagalog and keeps the page toggle paired with English", () => {
   const app = setup({ voices: [enVoice, viVoice, filVoice] });

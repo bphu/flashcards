@@ -15,6 +15,10 @@ starting language, or shuffle the current deck. Browsing wraps around at either
 end. Switching study languages keeps the selected topic and returns to the
 first card.
 
+Turn on **Random entry** below **Next card** to pick a different random card
+from the current topic or deck with Next or the right arrow. Previous still
+moves back one position. Turn it off to resume sequential browsing.
+
 The header button switches the page's instructions, controls, topic names, and
 accessibility labels between English and the chosen study language
 (**Tiếng Việt / English** or **Tagalog / English**). If the page is showing

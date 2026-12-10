@@ -46,7 +46,11 @@ select { width: 100%; padding: 10px 30px 10px 12px; border: 1px solid #d9dfd4; b
 .word { font-family: Georgia, "Times New Roman", serif; font-size: clamp(26px, 4.8vw, 44px); font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; margin: 18px 0; }
 .flip-hint { font-size: 11px; opacity: .75; }
 .flip-hint span { margin-left: 6px; }
-.navigation { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0; }
+.navigation { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin: 22px 0; }
+.navigation-note { justify-self: center; }
+#next { grid-column: 3; }
+.random-next { grid-column: 3; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.random-next input { accent-color: var(--green); }
 .nav-button { min-height: 43px; padding: 10px 17px; border: 1px solid #d5ddcf; border-radius: 7px; background: transparent; color: var(--green); font-size: 12px; }
 .nav-button span[aria-hidden] { margin: 0 4px; }
 .nav-button.primary { background: var(--green); color: white; border-color: var(--green); }

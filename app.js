@@ -19,6 +19,7 @@
       flipBack: "Tap to flip back",
       previous: "Previous",
       next: "Next card",
+      randomNext: "Random entry",
       navigationNote: "One word at a time.",
       progressLabel: "Position in deck",
       tapHelp: "Click or tap to flip",
@@ -56,6 +57,7 @@
       flipBack: "Chạm để lật lại",
       previous: "Thẻ trước",
       next: "Thẻ tiếp theo",
+      randomNext: "Thẻ ngẫu nhiên",
       navigationNote: "Học từng từ một.",
       progressLabel: "Vị trí trong bộ thẻ",
       tapHelp: "Nhấp hoặc chạm để lật",
@@ -93,6 +95,7 @@
       flipBack: "Pindutin para ibalik",
       previous: "Nakaraan",
       next: "Susunod na card",
+      randomNext: "Random na card",
       navigationNote: "Isang salita sa bawat pagkakataon.",
       progressLabel: "Posisyon sa deck",
       tapHelp: "I-click o pindutin para baligtarin",
@@ -170,6 +173,7 @@
   const studyLanguageSelect = document.getElementById("study-language");
   const topicSelect = document.getElementById("topic");
   const direction = document.getElementById("direction");
+  const randomNext = document.getElementById("random-next");
   const card = document.getElementById("card");
   const front = document.getElementById("front");
   const back = document.getElementById("back");
@@ -361,6 +365,9 @@
   }
 
   function move(delta) {
+    if (delta === 1 && randomNext.checked && deck.length > 1) {
+      delta = 1 + Math.floor(Math.random() * (deck.length - 1));
+    }
     index = (index + delta + deck.length) % deck.length;
     render();
   }
